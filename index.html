@@ -73,15 +73,31 @@
     75%{transform:translateX(7px)}
   }
 
-  /* ---------- Кнопка выхода ---------- */
-  .logout-btn{
+  /* ---------- Нижняя панель пользователя ---------- */
+  .user-bar{
     position:fixed;bottom:16px;right:16px;z-index:90;
+    display:flex;gap:8px;align-items:center;
+  }
+  .logout-btn{
     background:rgba(31,31,31,.92);border:1px solid #2e2e2e;
     color:#8a8a8a;padding:8px 14px;font-size:.78rem;
     border-radius:8px;cursor:pointer;
     backdrop-filter:blur(8px);transition:.15s;
   }
   .logout-btn:hover{color:#e5e5e5;border-color:#3a3a3a;background:rgba(42,42,42,.95)}
+  .role-label{
+    font-size:.72rem;padding:6px 10px;border-radius:8px;
+    font-weight:600;letter-spacing:.03em;
+    backdrop-filter:blur(8px);white-space:nowrap;
+  }
+  .role-label.edit{
+    background:rgba(229,229,229,.14);color:#e5e5e5;
+    border:1px solid rgba(229,229,229,.25);
+  }
+  .role-label.read{
+    background:rgba(140,140,140,.14);color:#b0b0b0;
+    border:1px solid rgba(140,140,140,.25);
+  }
 
   /* ---------- Раскладка ---------- */
   .calendar-layout{
@@ -195,6 +211,7 @@
 
   /* ---------- Форма события ---------- */
   form{display:flex;flex-direction:column;gap:10px;border-top:1px solid #2e2e2e;padding-top:16px}
+  form[hidden]{display:none!important}
   input,textarea{
     width:100%;font:inherit;font-size:.9rem;padding:10px 12px;
     border:1px solid #333;border-radius:10px;background:#141414;
@@ -227,6 +244,28 @@
   }
   .board h2::before{content:'';width:6px;height:6px;border-radius:50%;background:#e5e5e5}
 
+  /* Свёрнутая кнопка «Написать объявление» */
+  .composer-toggle{
+    width:100%;padding:12px 16px;
+    background:#181818;border:1px dashed #3a3a3a;
+    border-radius:12px;color:#b0b0b0;
+    font-size:.9rem;font-weight:500;
+    text-align:left;cursor:pointer;
+    display:flex;align-items:center;gap:10px;
+    transition:.15s;
+  }
+  .composer-toggle:hover{
+    background:#1f1f1f;border-color:#5a5a5a;color:#e5e5e5;
+  }
+  .composer-toggle .plus{
+    width:22px;height:22px;border-radius:50%;
+    background:#2a2a2a;border:1px solid #3a3a3a;
+    display:grid;place-items:center;
+    font-size:.85rem;font-weight:700;color:#b0b0b0;
+    flex-shrink:0;
+  }
+  .composer-toggle:hover .plus{background:#333;color:#e5e5e5;border-color:#4a4a4a}
+
   .composer{
     background:#181818;border:1px solid #2e2e2e;border-radius:12px;overflow:hidden;
   }
@@ -255,7 +294,9 @@
     display:flex;justify-content:space-between;align-items:center;
     padding:8px 10px;border-top:1px solid #2e2e2e;background:#1a1a1a;
   }
+  .composer-buttons{display:flex;gap:8px}
   .composer-actions .primary{padding:8px 16px;font-size:.85rem}
+  .composer-actions .ghost{padding:8px 14px;font-size:.85rem}
   .kbd-hint{font-size:.72rem;color:#6b7280;padding-left:4px}
 
   .posts{display:flex;flex-direction:column;gap:10px;margin-top:16px}
@@ -330,7 +371,7 @@
         </div>
         <div class="days" id="days"></div>
       </div>
-      <p class="hint">Кликните по дню, чтобы добавить событие. Данные хранятся в этом браузере.</p>
+      <p class="hint">Кликните по дню, чтобы просмотреть события. Данные хранятся в этом браузере.</p>
     </div>
 
     <aside class="card legend">
@@ -371,21 +412,31 @@
   <div class="card board">
     <h2>Доска объявлений</h2>
 
-    <div class="composer">
-      <div class="format-toolbar">
-        <button type="button" data-cmd="bold" title="Жирный"><b>B</b></button>
-        <button type="button" data-cmd="italic" title="Курсив"><i>I</i></button>
-        <button type="button" data-cmd="underline" title="Подчёркнутый"><u>U</u></button>
-        <button type="button" data-cmd="strikeThrough" title="Зачёркнутый"><s>S</s></button>
-        <span class="sep"></span>
-        <button type="button" data-cmd="insertUnorderedList" title="Маркированный список">•</button>
-        <button type="button" data-cmd="insertOrderedList" title="Нумерованный список">1.</button>
-      </div>
-      <div class="editor" id="composer" contenteditable="true"
-           data-placeholder="Напишите объявление…" data-empty="true"></div>
-      <div class="composer-actions">
-        <span class="kbd-hint">Ctrl + Enter — отправить</span>
-        <button class="primary" id="postBtn">Опубликовать</button>
+    <div id="composerWrap" hidden>
+      <button type="button" class="composer-toggle" id="composerToggle">
+        <span class="plus">+</span>
+        <span>Написать объявление</span>
+      </button>
+
+      <div class="composer" id="composerBlock" hidden>
+        <div class="format-toolbar">
+          <button type="button" data-cmd="bold" title="Жирный"><b>B</b></button>
+          <button type="button" data-cmd="italic" title="Курсив"><i>I</i></button>
+          <button type="button" data-cmd="underline" title="Подчёркнутый"><u>U</u></button>
+          <button type="button" data-cmd="strikeThrough" title="Зачёркнутый"><s>S</s></button>
+          <span class="sep"></span>
+          <button type="button" data-cmd="insertUnorderedList" title="Маркированный список">•</button>
+          <button type="button" data-cmd="insertOrderedList" title="Нумерованный список">1.</button>
+        </div>
+        <div class="editor" id="composer" contenteditable="true"
+             data-placeholder="Напишите объявление…" data-empty="true"></div>
+        <div class="composer-actions">
+          <span class="kbd-hint">Ctrl + Enter — отправить</span>
+          <div class="composer-buttons">
+            <button type="button" class="ghost" id="collapseBtn">Свернуть</button>
+            <button class="primary" id="postBtn">Опубликовать</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -393,8 +444,11 @@
   </div>
 </div>
 
-<!-- Кнопка выхода -->
-<button class="logout-btn" id="logoutBtn" hidden>Выйти</button>
+<!-- Панель пользователя -->
+<div class="user-bar" id="userBar" hidden>
+  <span class="role-label" id="roleLabel"></span>
+  <button class="logout-btn" id="logoutBtn">Выйти</button>
+</div>
 
 <!-- Модальное окно события -->
 <div class="overlay" id="overlay">
@@ -424,7 +478,7 @@
    Служебная карта приложения (внутренние коэффициенты)
    ========================================================== */
 const _spec = {
-  v: '2.1.0',
+  v: '2.3.0',
   locale: 'ru-RU',
   k: 3,
   w: [
@@ -453,42 +507,43 @@ const _spec = {
     [1061, 1089, 1088, 1083],
     [1060, 1104, 1087]
   ],
-  n: [52, 53, 51, 60, 52, 54]
+  n: [52, 53, 51, 60, 52, 54],
+  /* индексы редакторов в массиве w (0=Магистр, 6=Бункер, 7=Лучник) */
+  e: [0, 6, 7]
 };
 
 /* ----------------------------------------------------------
    Внутренняя проверка ключа доступа.
-   Принимает строку "Имя <число>" и сверяет с закодированной
-   картой _spec. Число сравнивается напрямую, позывные
-   декодируются вычитанием коэффициента k.
+   Возвращает 'edit' (редактор), 'read' (читатель) или null.
    ---------------------------------------------------------- */
 function _gate(input) {
   const raw = (input || '').trim();
-  if (!raw) return false;
+  if (!raw) return null;
   const parts = raw.split(/\s+/);
-  if (parts.length !== 2) return false;
+  if (parts.length !== 2) return null;
 
   const word   = parts[0].toLowerCase();
   const digits = parts[1];
 
-  // Эталонное число: декодируем из _spec (минус k)
+  // Эталонное число
   let refNum = '';
   for (let i = 0; i < _spec.n.length; i++) {
     refNum += String.fromCharCode(_spec.n[i] - _spec.k);
   }
-  // Сравниваем с тем, что ввёл пользователь, как есть
-  if (digits !== refNum) return false;
+  if (digits !== refNum) return null;
 
-  // Проверка словесной части
+  // Поиск позывного
   for (let i = 0; i < _spec.w.length; i++) {
     const arr = _spec.w[i];
     let s = '';
     for (let j = 0; j < arr.length; j++) {
       s += String.fromCharCode(arr[j] - _spec.k);
     }
-    if (s.toLowerCase() === word) return true;
+    if (s.toLowerCase() === word) {
+      return _spec.e.indexOf(i) !== -1 ? 'edit' : 'read';
+    }
   }
-  return false;
+  return null;
 }
 
 /* ==================== Константы хранилища ==================== */
@@ -549,10 +604,14 @@ const submitBtn  = document.getElementById('submitBtn');
 const cancelEdit = document.getElementById('cancelEditBtn');
 const colorsBox  = document.getElementById('colors');
 
-const composer = document.getElementById('composer');
-const postBtn  = document.getElementById('postBtn');
-const postsEl  = document.getElementById('posts');
-const fmtBar   = document.querySelector('.format-toolbar');
+const composerWrap   = document.getElementById('composerWrap');
+const composerToggle = document.getElementById('composerToggle');
+const composerBlock  = document.getElementById('composerBlock');
+const collapseBtn    = document.getElementById('collapseBtn');
+const composer       = document.getElementById('composer');
+const postBtn        = document.getElementById('postBtn');
+const postsEl        = document.getElementById('posts');
+const fmtBar         = document.querySelector('.format-toolbar');
 
 const authScreen = document.getElementById('authScreen');
 const authBox    = document.getElementById('authBox');
@@ -560,6 +619,8 @@ const authForm   = document.getElementById('authForm');
 const authInput  = document.getElementById('authInput');
 const authErr    = document.getElementById('authErr');
 const appEl      = document.getElementById('app');
+const userBar    = document.getElementById('userBar');
+const roleLabel  = document.getElementById('roleLabel');
 const logoutBtn  = document.getElementById('logoutBtn');
 
 /* ==================== Состояние ==================== */
@@ -569,6 +630,7 @@ let selectedDate = null;
 let editingId = null;
 let selectedColor = DEFAULT_COLOR;
 let initialized = false;
+let role = 'read'; // 'edit' | 'read'
 
 /* ==================== Рендер календаря ==================== */
 function render() {
@@ -637,8 +699,9 @@ function openModal(dateKey) {
   renderColorPicker();
   renderModalEvents();
   resetForm();
+  form.hidden = role !== 'edit';
   overlay.classList.add('show');
-  setTimeout(() => fTitle.focus(), 60);
+  if (role === 'edit') setTimeout(() => fTitle.focus(), 60);
 }
 
 function closeModal() {
@@ -696,30 +759,35 @@ function renderModalEvents() {
       info.appendChild(ds);
     }
 
-    const actions = document.createElement('div');
-    actions.className = 'ev-actions';
+    if (role === 'edit') {
+      const actions = document.createElement('div');
+      actions.className = 'ev-actions';
 
-    const editBtn = document.createElement('button');
-    editBtn.type = 'button';
-    editBtn.className = 'icon';
-    editBtn.textContent = '✎';
-    editBtn.title = 'Изменить';
-    editBtn.addEventListener('click', () => startEdit(ev));
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'icon';
+      editBtn.textContent = '✎';
+      editBtn.title = 'Изменить';
+      editBtn.addEventListener('click', () => startEdit(ev));
 
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'icon';
-    delBtn.textContent = '🗑';
-    delBtn.title = 'Удалить';
-    delBtn.addEventListener('click', () => deleteEvent(ev.id));
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'icon';
+      delBtn.textContent = '🗑';
+      delBtn.title = 'Удалить';
+      delBtn.addEventListener('click', () => deleteEvent(ev.id));
 
-    actions.append(editBtn, delBtn);
-    row.append(info, actions);
+      actions.append(editBtn, delBtn);
+      row.append(info, actions);
+    } else {
+      row.appendChild(info);
+    }
     eventList.appendChild(row);
   });
 }
 
 function startEdit(ev) {
+  if (role !== 'edit') return;
   editingId = ev.id;
   selectedColor = ev.color || DEFAULT_COLOR;
   fTitle.value = ev.title;
@@ -741,6 +809,7 @@ function resetForm() {
 }
 
 function deleteEvent(id) {
+  if (role !== 'edit') return;
   const arr = events[selectedDate] || [];
   events[selectedDate] = arr.filter(e => e.id !== id);
   if (!events[selectedDate].length) delete events[selectedDate];
@@ -752,6 +821,7 @@ function deleteEvent(id) {
 
 form.addEventListener('submit', e => {
   e.preventDefault();
+  if (role !== 'edit') return;
   const title = fTitle.value.trim();
   if (!title) return;
   const ev = {
@@ -802,12 +872,29 @@ function updateComposerEmpty() {
   composer.dataset.empty = isEmptyHtml(composer.innerHTML) ? 'true' : 'false';
 }
 
+/* Свёрнутое / развёрнутое состояние композера */
+function setComposerOpen(open) {
+  if (role !== 'edit') {
+    composerWrap.hidden = true;
+    return;
+  }
+  composerWrap.hidden = false;
+  composerToggle.hidden = open;
+  composerBlock.hidden = !open;
+  if (open) {
+    setTimeout(() => composer.focus(), 40);
+  }
+}
+
+composerToggle.addEventListener('click', () => setComposerOpen(true));
+collapseBtn.addEventListener('click', () => setComposerOpen(false));
+
 function renderPosts() {
   postsEl.innerHTML = '';
   if (!posts.length) {
     const empty = document.createElement('div');
     empty.className = 'posts-empty';
-    empty.textContent = 'Объявлений пока нет. Напишите первое!';
+    empty.textContent = 'Объявлений пока нет.';
     postsEl.appendChild(empty);
     return;
   }
@@ -816,7 +903,7 @@ function renderPosts() {
     const el = document.createElement('div');
     el.className = 'post';
     el.dataset.id = p.id;
-    const isEditing = editingPostId === p.id;
+    const isEditing = editingPostId === p.id && role === 'edit';
     if (isEditing) el.classList.add('editing');
 
     const body = document.createElement('div');
@@ -838,15 +925,18 @@ function renderPosts() {
       body.appendChild(dateEl);
     }
 
-    const actions = document.createElement('div');
-    actions.className = 'post-actions';
-    actions.innerHTML = isEditing
-      ? `<button class="icon" data-act="save" title="Сохранить">✓</button>
-         <button class="icon" data-act="cancel" title="Отмена">✕</button>`
-      : `<button class="icon" data-act="edit" title="Редактировать">✎</button>
-         <button class="icon" data-act="delete" title="Удалить">🗑</button>`;
-
-    el.append(body, actions);
+    if (role === 'edit') {
+      const actions = document.createElement('div');
+      actions.className = 'post-actions';
+      actions.innerHTML = isEditing
+        ? `<button class="icon" data-act="save" title="Сохранить">✓</button>
+           <button class="icon" data-act="cancel" title="Отмена">✕</button>`
+        : `<button class="icon" data-act="edit" title="Редактировать">✎</button>
+           <button class="icon" data-act="delete" title="Удалить">🗑</button>`;
+      el.append(body, actions);
+    } else {
+      el.appendChild(body);
+    }
     postsEl.appendChild(el);
   });
 
@@ -865,6 +955,7 @@ function renderPosts() {
 }
 
 postsEl.addEventListener('click', e => {
+  if (role !== 'edit') return;
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   const postEl = btn.closest('.post');
@@ -897,6 +988,7 @@ postsEl.addEventListener('click', e => {
 });
 
 function publishPost() {
+  if (role !== 'edit') return;
   const html = composer.innerHTML.trim();
   if (!html || isEmptyHtml(html)) return;
   posts.push({ id: uid(), html, createdAt: Date.now() });
@@ -904,6 +996,8 @@ function publishPost() {
   composer.innerHTML = '';
   updateComposerEmpty();
   renderPosts();
+  // После публикации сворачиваем поле, чтобы сразу было видно результат
+  setComposerOpen(false);
   const last = postsEl.lastElementChild;
   if (last) last.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -920,6 +1014,7 @@ composer.addEventListener('keydown', e => {
 fmtBar.querySelectorAll('[data-cmd]').forEach(btn => {
   btn.addEventListener('mousedown', e => e.preventDefault());
   btn.addEventListener('click', () => {
+    if (role !== 'edit') return;
     document.execCommand(btn.dataset.cmd, false, null);
     composer.focus();
   });
@@ -927,6 +1022,7 @@ fmtBar.querySelectorAll('[data-cmd]').forEach(btn => {
 
 composer.addEventListener('paste', e => {
   e.preventDefault();
+  if (role !== 'edit') return;
   const text = (e.clipboardData || window.clipboardData).getData('text/plain');
   document.execCommand('insertText', false, text);
 });
@@ -941,17 +1037,31 @@ function initApp() {
   renderPosts();
 }
 
+function applyRole() {
+  const isEditor = role === 'edit';
+  // Читателям композер вообще не показываем
+  composerWrap.hidden = !isEditor;
+  // Редакторам — по умолчанию свёрнуто
+  if (isEditor) setComposerOpen(false);
+  form.hidden = !isEditor;
+}
+
 function showApp() {
   authScreen.hidden = true;
   appEl.hidden = false;
-  logoutBtn.hidden = false;
+  userBar.hidden = false;
+
+  roleLabel.textContent = role === 'edit' ? 'Редактор' : 'Только чтение';
+  roleLabel.className = 'role-label ' + role;
+
+  applyRole();
   initApp();
 }
 
 function showAuth() {
   authScreen.hidden = false;
   appEl.hidden = true;
-  logoutBtn.hidden = true;
+  userBar.hidden = true;
   authInput.value = '';
   authErr.textContent = '';
   setTimeout(() => authInput.focus(), 80);
@@ -960,8 +1070,10 @@ function showAuth() {
 authForm.addEventListener('submit', e => {
   e.preventDefault();
   const val = authInput.value;
-  if (_gate(val)) {
-    localStorage.setItem(AUTH_KEY, 'ok');
+  const r = _gate(val);
+  if (r) {
+    role = r;
+    localStorage.setItem(AUTH_KEY, r);
     authErr.textContent = '';
     showApp();
   } else {
@@ -976,11 +1088,16 @@ authForm.addEventListener('submit', e => {
 logoutBtn.addEventListener('click', () => {
   if (!confirm('Выйти из приложения?')) return;
   localStorage.removeItem(AUTH_KEY);
+  initialized = false;
+  editingPostId = null;
+  role = 'read';
   showAuth();
 });
 
 /* ==================== Старт ==================== */
-if (localStorage.getItem(AUTH_KEY) === 'ok') {
+const saved = localStorage.getItem(AUTH_KEY);
+if (saved === 'edit' || saved === 'read') {
+  role = saved;
   showApp();
 } else {
   showAuth();
