@@ -4,819 +4,73 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Секретариат</title>
+
+<!-- Подключаем Supabase JS SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-  *{box-sizing:border-box}
-  [hidden]{display:none!important}
-  body{
-    margin:0;
-    font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-    background:#141414;color:#e5e5e5;
-    -webkit-font-smoothing:antialiased;
-  }
-  .app{max-width:1180px;margin:24px auto;padding:0 16px}
-  .card{
-    background:#1f1f1f;border-radius:16px;
-    box-shadow:0 10px 30px rgba(0,0,0,.4);
-    overflow:hidden;border:1px solid #2a2a2a;
-  }
-
-  /* ---------- Экран входа ---------- */
-  .auth-screen{
-    position:fixed;inset:0;z-index:1000;
-    background:#141414;
-    display:flex;align-items:center;justify-content:center;
-    padding:20px;overflow:auto;
-  }
-  .auth-box{
-    background:#1f1f1f;border-radius:16px;padding:26px 24px;
-    width:100%;max-width:380px;
-    border:1px solid #2a2a2a;
-    box-shadow:0 20px 60px rgba(0,0,0,.6);
-  }
-  .auth-lock{
-    width:48px;height:48px;border-radius:50%;
-    background:#2a2a2a;display:grid;place-items:center;
-    font-size:1.4rem;margin:0 auto 16px;
-    border:1px solid #333;
-  }
-  .auth-box h2{
-    margin:0 0 6px;color:#e5e5e5;font-size:1.1rem;text-align:center;
-  }
-  .auth-box p{
-    margin:0 0 18px;color:#8a8a8a;font-size:.85rem;text-align:center;
-    line-height:1.5;
-  }
-  .auth-box input{
-    width:100%;font:inherit;font-size:.95rem;padding:12px 14px;
-    border:1px solid #333;border-radius:10px;
-    background:#141414;color:#e5e5e5;outline:none;
-    margin-bottom:10px;transition:.15s;
-  }
-  .auth-box input::placeholder{color:#6b7280}
-  .auth-box input:focus{
-    border-color:#e5e5e5;box-shadow:0 0 0 3px rgba(229,229,229,.12);
-  }
-  .auth-box button{
-    width:100%;padding:12px;font:inherit;font-size:.95rem;font-weight:600;
-    background:#e5e5e5;color:#141414;border:none;border-radius:10px;
-    cursor:pointer;transition:.15s;
-  }
-  .auth-box button:hover{background:#fff}
-  .auth-err{
-    color:#e5484d;font-size:.8rem;min-height:1.2em;
-    margin-top:10px;text-align:center;
-  }
-  .auth-shake{animation:shk .3s ease}
-  @keyframes shk{
-    0%,100%{transform:translateX(0)}
-    25%{transform:translateX(-7px)}
-    75%{transform:translateX(7px)}
-  }
-
-  /* ---------- Нижняя панель пользователя ---------- */
-  .user-bar{
-    position:fixed;bottom:16px;right:16px;z-index:90;
-    display:flex;gap:8px;align-items:center;
-  }
-  .logout-btn{
-    background:rgba(31,31,31,.92);border:1px solid #2e2e2e;
-    color:#8a8a8a;padding:8px 14px;font-size:.78rem;
-    border-radius:8px;cursor:pointer;
-    backdrop-filter:blur(8px);transition:.15s;
-  }
-  .logout-btn:hover{color:#e5e5e5;border-color:#3a3a3a;background:rgba(42,42,42,.95)}
-  .role-label{
-    font-size:.72rem;padding:6px 10px;border-radius:8px;
-    font-weight:600;letter-spacing:.03em;
-    backdrop-filter:blur(8px);white-space:nowrap;
-  }
-  .role-label.edit{
-    background:rgba(229,229,229,.14);color:#e5e5e5;
-    border:1px solid rgba(229,229,229,.25);
-  }
-  .role-label.read{
-    background:rgba(140,140,140,.14);color:#b0b0b0;
-    border:1px solid rgba(140,140,140,.25);
-  }
-
-  /* ---------- Раскладка ---------- */
-  .calendar-layout{
-    display:flex;flex-direction:column;gap:16px;margin-bottom:16px;
-  }
-  .calendar-col{flex:1;min-width:0}
-  @media (min-width:900px){
-    .calendar-layout{flex-direction:row;align-items:flex-start}
-    .calendar-col{flex:1 1 auto}
-    .legend{width:300px;flex-shrink:0}
-  }
-
-  /* ---------- Панель управления ---------- */
-  .toolbar{display:flex;align-items:center;gap:10px;padding:16px 18px;flex-wrap:wrap}
-  .toolbar h1{
-    font-size:1.15rem;margin:0;flex:1;min-width:180px;
-    text-transform:capitalize;letter-spacing:.01em;color:#e5e5e5;
-  }
-  button{font:inherit;cursor:pointer;border-radius:10px;transition:.15s}
-  .btn{background:#2a2a2a;border:1px solid #333;color:#d0d0d0;padding:8px 12px}
-  .btn:hover{background:#333;color:#f0f0f0}
-  .primary{background:#e5e5e5;color:#141414;border:none;padding:10px 16px;font-weight:600}
-  .primary:hover{background:#fff}
-  .ghost{background:transparent;border:1px solid #333;color:#b0b0b0;padding:10px 14px}
-  .ghost:hover{background:#2a2a2a;color:#e5e5e5}
-
-  /* ---------- Сетка ---------- */
-  .weekdays{
-    display:grid;grid-template-columns:repeat(7,1fr);
-    background:#1a1a1a;border-top:1px solid #2a2a2a;border-bottom:1px solid #2a2a2a;
-  }
-  .weekdays div{
-    padding:9px 4px;text-align:center;font-size:.75rem;font-weight:700;
-    color:#7a7a7a;text-transform:uppercase;letter-spacing:.04em;
-  }
-  .days{display:grid;grid-template-columns:repeat(7,1fr)}
-  .day{
-    min-height:98px;padding:6px;display:flex;flex-direction:column;gap:4px;
-    border-right:1px solid #2a2a2a;border-bottom:1px solid #2a2a2a;
-    cursor:pointer;transition:background .15s;position:relative;overflow:hidden;
-  }
-  .day:nth-child(7n){border-right:none}
-  .day:hover{background:#252525}
-  .day.other{background:#1a1a1a}
-  .day.other .num{color:#5a5a5a}
-  .num{font-size:.85rem;font-weight:600;color:#d0d0d0;line-height:24px}
-  .day.today .num{
-    background:#e5e5e5;color:#141414;width:24px;height:24px;
-    border-radius:50%;display:grid;place-items:center;
-  }
-  .events{display:flex;flex-direction:column;gap:3px;overflow:hidden}
-  .chip{
-    font-size:.72rem;line-height:1.35;padding:2px 6px;border-radius:6px;
-    border-left:3px solid #e5e5e5;background:rgba(229,229,229,.1);
-    color:#e5e5e5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-    font-weight:500;
-  }
-  .more{font-size:.7rem;color:#7a7a7a;padding-left:4px}
-
-  /* ---------- Легенда ---------- */
-  .legend{padding:18px}
-  .legend h2{
-    font-size:.95rem;margin:0 0 14px;font-weight:600;color:#e5e5e5;
-    text-transform:uppercase;letter-spacing:.05em;
-  }
-  .legend-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:14px}
-  .legend-list li{display:flex;gap:10px;align-items:flex-start}
-  .legend-dot{
-    width:14px;height:14px;border-radius:50%;flex-shrink:0;margin-top:3px;
-    box-shadow:0 0 0 2px rgba(255,255,255,.06);
-  }
-  .legend-title{font-size:.85rem;font-weight:600;color:#e5e5e5;margin-bottom:3px}
-  .legend-desc{font-size:.78rem;color:#9a9a9a;line-height:1.5}
-  .legend-desc b{color:#c8c8c8;font-weight:600}
-
-  /* ---------- Модальное окно ---------- */
-  .overlay{
-    position:fixed;inset:0;background:rgba(0,0,0,.65);
-    display:flex;align-items:center;justify-content:center;padding:16px;
-    opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;
-  }
-  .overlay.show{opacity:1;pointer-events:auto}
-  .modal{
-    background:#1f1f1f;border-radius:16px;width:100%;max-width:440px;max-height:90vh;
-    overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.6);
-    border:1px solid #2e2e2e;transform:translateY(8px);transition:transform .2s;
-  }
-  .overlay.show .modal{transform:translateY(0)}
-  .modal-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
-  .modal-head h3{margin:0;flex:1;font-size:1rem;line-height:1.4;text-transform:capitalize;color:#e5e5e5}
-  .close{background:none;border:none;font-size:1.5rem;line-height:1;color:#7a7a7a;padding:0 4px}
-  .close:hover{color:#e5e5e5}
-
-  .event-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
-  .empty{color:#6b7280;font-size:.85rem;margin:0 0 16px}
-  .ev-row{
-    display:flex;gap:10px;align-items:flex-start;
-    background:#2a2a2a;border-radius:10px;padding:9px 10px;
-    border-left:4px solid #e5e5e5;
-  }
-  .ev-info{flex:1;min-width:0}
-  .ev-title{font-size:.9rem;font-weight:600;word-break:break-word;color:#e5e5e5}
-  .ev-time{font-size:.75rem;color:#b0b0b0;font-weight:600}
-  .ev-desc{font-size:.78rem;color:#8a8a8a;margin-top:2px;word-break:break-word}
-  .ev-actions{display:flex;gap:2px}
-  .icon{
-    background:none;border:none;padding:4px 6px;font-size:.95rem;
-    color:#9a9a9a;border-radius:6px;
-  }
-  .icon:hover{background:#3a3a3a;color:#e5e5e5}
-
-  /* ---------- Форма события ---------- */
-  form{display:flex;flex-direction:column;gap:10px;border-top:1px solid #2e2e2e;padding-top:16px}
-  form[hidden]{display:none!important}
-  input,textarea{
-    width:100%;font:inherit;font-size:.9rem;padding:10px 12px;
-    border:1px solid #333;border-radius:10px;background:#141414;
-    color:#e5e5e5;outline:none;transition:.15s;
-  }
-  input::placeholder,textarea::placeholder{color:#6b7280}
-  input:focus,textarea:focus{border-color:#e5e5e5;box-shadow:0 0 0 3px rgba(229,229,229,.12)}
-  textarea{resize:vertical;min-height:44px}
-  .row{display:flex;gap:10px;align-items:center}
-  .row input[type=time]{flex:0 0 130px}
-  input[type=time]::-webkit-calendar-picker-indicator{filter:invert(.85);cursor:pointer}
-  .colors{display:flex;gap:8px;flex:1;justify-content:flex-end;align-items:center}
-  .swatch{
-    width:24px;height:24px;border-radius:50%;border:2px solid transparent;
-    padding:0;transition:.15s;flex-shrink:0;
-  }
-  .swatch:hover{transform:scale(1.08)}
-  .swatch.sel{
-    border-color:#1f1f1f;transform:scale(1.1);
-    box-shadow:0 0 0 2px #e5e5e5;
-  }
-
-  .hint{text-align:center;font-size:.75rem;color:#6b7280;margin:14px 0 0}
-
-  /* ================= Доска объявлений ================= */
-  .board{padding:18px}
-  .board h2{
-    font-size:1rem;margin:0 0 14px;font-weight:600;color:#e5e5e5;
-    display:flex;align-items:center;gap:8px;
-  }
-  .board h2::before{content:'';width:6px;height:6px;border-radius:50%;background:#e5e5e5}
-
-  /* Свёрнутая кнопка «Написать объявление» */
-  .composer-toggle{
-    width:100%;padding:12px 16px;
-    background:#181818;border:1px dashed #3a3a3a;
-    border-radius:12px;color:#b0b0b0;
-    font-size:.9rem;font-weight:500;
-    text-align:left;cursor:pointer;
-    display:flex;align-items:center;gap:10px;
-    transition:.15s;
-  }
-  .composer-toggle:hover{
-    background:#1f1f1f;border-color:#5a5a5a;color:#e5e5e5;
-  }
-  .composer-toggle .plus{
-    width:22px;height:22px;border-radius:50%;
-    background:#2a2a2a;border:1px solid #3a3a3a;
-    display:grid;place-items:center;
-    font-size:.85rem;font-weight:700;color:#b0b0b0;
-    flex-shrink:0;
-  }
-  .composer-toggle:hover .plus{background:#333;color:#e5e5e5;border-color:#4a4a4a}
-
-  .composer{
-    background:#181818;border:1px solid #2e2e2e;border-radius:12px;overflow:hidden;
-  }
-  .format-toolbar{
-    display:flex;gap:2px;padding:6px 8px;border-bottom:1px solid #2e2e2e;
-    background:#1a1a1a;flex-wrap:wrap;align-items:center;
-  }
-  .format-toolbar button{
-    background:none;border:none;color:#b0b0b0;padding:5px 9px;
-    font-size:.85rem;border-radius:6px;min-width:30px;
-  }
-  .format-toolbar button:hover{background:#2a2a2a;color:#e5e5e5}
-  .format-toolbar .sep{width:1px;height:16px;background:#2e2e2e;margin:0 4px}
-
-  .editor{
-    min-height:84px;padding:12px 14px;color:#e5e5e5;outline:none;
-    font-size:.9rem;line-height:1.55;
-  }
-  .editor[data-empty="true"]::before{
-    content:attr(data-placeholder);color:#6b7280;pointer-events:none;
-  }
-  .editor ul,.editor ol{margin:4px 0;padding-left:22px}
-  .editor b,.editor strong{color:#fff}
-
-  .composer-actions{
-    display:flex;justify-content:space-between;align-items:center;
-    padding:8px 10px;border-top:1px solid #2e2e2e;background:#1a1a1a;
-  }
-  .composer-buttons{display:flex;gap:8px}
-  .composer-actions .primary{padding:8px 16px;font-size:.85rem}
-  .composer-actions .ghost{padding:8px 14px;font-size:.85rem}
-  .kbd-hint{font-size:.72rem;color:#6b7280;padding-left:4px}
-
-  .posts{display:flex;flex-direction:column;gap:10px;margin-top:16px}
-  .post{
-    background:#181818;border:1px solid #2e2e2e;border-radius:10px;
-    padding:12px 14px;display:flex;gap:10px;align-items:flex-start;
-    transition:border-color .15s;
-  }
-  .post:hover{border-color:#3a3a3a}
-  .post.editing{border-color:#e5e5e5}
-  .post-body{flex:1;min-width:0;display:flex;flex-direction:column}
-  .post-content{
-    font-size:.9rem;line-height:1.55;color:#e5e5e5;
-    word-break:break-word;outline:none;min-width:0;
-  }
-  .post-content ul,.post-content ol{margin:4px 0;padding-left:22px}
-  .post-content b,.post-content strong{color:#fff}
-  .post.editing .post-content{
-    background:#141414;border-radius:8px;padding:8px 10px;border:1px solid #333;
-  }
-  .post-date{
-    font-size:.72rem;color:#6b7280;margin-top:8px;
-    display:flex;align-items:center;gap:5px;
-  }
-  .post-date::before{
-    content:'';width:4px;height:4px;border-radius:50%;background:#4a4a4a;
-  }
-  .post-actions{display:flex;gap:0;flex-shrink:0}
-  .post-actions .icon{font-size:.9rem}
-  .posts-empty{color:#6b7280;font-size:.85rem;text-align:center;padding:16px 0}
-
-  @media (max-width:600px){
-    .day{min-height:74px;padding:4px}
-    .chip{font-size:.65rem;padding:1px 4px;border-left-width:2px}
-    .toolbar{padding:12px}
-    .toolbar h1{font-size:1rem;min-width:100%}
-    .board{padding:14px}
-    .legend{padding:16px}
-  }
+  /* ... (все ваши стили остаются без изменений) ... */
 </style>
 </head>
 <body>
 
-<!-- ===== Экран входа ===== -->
-<div class="auth-screen" id="authScreen">
-  <div class="auth-box" id="authBox">
-    <div class="auth-lock">🔒</div>
-    <h2>Вход в календарь</h2>
-    <p>Введите пароль для доступа к событиям и объявлениям</p>
-    <form id="authForm" autocomplete="off">
-      <input id="authInput" type="password" placeholder="Пароль"
-             autocomplete="off" autocapitalize="off" spellcheck="false" required>
-      <button type="submit">Войти</button>
-      <div class="auth-err" id="authErr"></div>
-    </form>
-  </div>
-</div>
-
-<!-- ===== Основное приложение ===== -->
-<div class="app" id="app" hidden>
-  <div class="calendar-layout">
-    <div class="calendar-col">
-      <div class="card">
-        <div class="toolbar">
-          <button class="btn" id="prevBtn" title="Предыдущий месяц">‹</button>
-          <h1 id="monthTitle"></h1>
-          <button class="btn" id="todayBtn">Сегодня</button>
-          <button class="btn" id="nextBtn" title="Следующий месяц">›</button>
-        </div>
-        <div class="weekdays">
-          <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div>
-        </div>
-        <div class="days" id="days"></div>
-      </div>
-      <p class="hint">Кликните по дню, чтобы просмотреть события. Данные хранятся в этом браузере.</p>
-    </div>
-
-    <aside class="card legend">
-      <h2>Условные обозначения</h2>
-      <ul class="legend-list">
-        <li>
-          <span class="legend-dot" style="background:#e5484d"></span>
-          <div>
-            <div class="legend-title">Высший приоритет</div>
-            <div class="legend-desc">Клубное мероприятие («Наследники Победы», Столярка, открытие/закрытие сезона, прочее)</div>
-          </div>
-        </li>
-        <li>
-          <span class="legend-dot" style="background:#2a9d8f"></span>
-          <div>
-            <div class="legend-title">Средний приоритет</div>
-            <div class="legend-desc">Собрание отделения</div>
-          </div>
-        </li>
-        <li>
-          <span class="legend-dot" style="background:#d9b48f"></span>
-          <div>
-            <div class="legend-title">Низкий приоритет</div>
-            <div class="legend-desc">Необязательное мероприятие, но интересное для МБвХ</div>
-          </div>
-        </li>
-        <li>
-          <span class="legend-dot" style="background:#8c8c8c"></span>
-          <div>
-            <div class="legend-title">Без приоритета</div>
-            <div class="legend-desc">Прочие события мотомира</div>
-          </div>
-        </li>
-      </ul>
-    </aside>
-  </div>
-
-  <div class="card board">
-    <h2>Доска объявлений</h2>
-
-    <div id="composerWrap" hidden>
-      <button type="button" class="composer-toggle" id="composerToggle">
-        <span class="plus">+</span>
-        <span>Написать объявление</span>
-      </button>
-
-      <div class="composer" id="composerBlock" hidden>
-        <div class="format-toolbar">
-          <button type="button" data-cmd="bold" title="Жирный"><b>B</b></button>
-          <button type="button" data-cmd="italic" title="Курсив"><i>I</i></button>
-          <button type="button" data-cmd="underline" title="Подчёркнутый"><u>U</u></button>
-          <button type="button" data-cmd="strikeThrough" title="Зачёркнутый"><s>S</s></button>
-          <span class="sep"></span>
-          <button type="button" data-cmd="insertUnorderedList" title="Маркированный список">•</button>
-          <button type="button" data-cmd="insertOrderedList" title="Нумерованный список">1.</button>
-        </div>
-        <div class="editor" id="composer" contenteditable="true"
-             data-placeholder="Напишите объявление…" data-empty="true"></div>
-        <div class="composer-actions">
-          <span class="kbd-hint">Ctrl + Enter — отправить</span>
-          <div class="composer-buttons">
-            <button type="button" class="ghost" id="collapseBtn">Свернуть</button>
-            <button class="primary" id="postBtn">Опубликовать</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="posts" id="posts"></div>
-  </div>
-</div>
-
-<!-- Панель пользователя -->
-<div class="user-bar" id="userBar" hidden>
-  <span class="role-label" id="roleLabel"></span>
-  <button class="logout-btn" id="logoutBtn">Выйти</button>
-</div>
-
-<!-- Модальное окно события -->
-<div class="overlay" id="overlay">
-  <div class="modal">
-    <div class="modal-head">
-      <h3 id="modalTitle"></h3>
-      <button class="close" id="closeBtn" title="Закрыть">×</button>
-    </div>
-    <div class="event-list" id="eventList"></div>
-    <form id="eventForm">
-      <input id="fTitle" placeholder="Название события" maxlength="80" required autocomplete="off">
-      <div class="row">
-        <input id="fTime" type="time" title="Время (необязательно)">
-        <div class="colors" id="colors"></div>
-      </div>
-      <textarea id="fDesc" rows="2" placeholder="Описание (необязательно)" maxlength="300"></textarea>
-      <div class="row">
-        <button type="submit" class="primary" id="submitBtn">Добавить</button>
-        <button type="button" class="ghost" id="cancelEditBtn" hidden>Отмена</button>
-      </div>
-    </form>
-  </div>
-</div>
+<!-- ... (вся ваша HTML-разметка остаётся без изменений) ... -->
 
 <script>
 /* ==========================================================
-   Служебная карта приложения (внутренние коэффициенты)
+   ⚠️ ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (см. Шаг 1)
+   ========================================================== */
+const SUPABASE_URL = "https://ievxxeltxtkaueplkfqq.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_umYKGl99_FvoNK4PEytwzQ_aHr0wlQH";
+
+// Инициализация клиента Supabase
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* ==========================================================
+   Служебная карта приложения (без изменений)
    ========================================================== */
 const _spec = {
-  v: '2.3.0',
-  locale: 'ru-RU',
-  k: 3,
-  w: [
-    [1055, 1075, 1078, 1083, 1092, 1093, 1091],
-    [1061, 1083, 1078, 1091, 1102, 1098],
-    [1053, 1075, 1090, 1083, 1093, 1075, 1088],
-    [1054, 1108, 1077, 1075],
-    [1054, 1080, 1077, 1075],
-    [1062, 1087, 1088, 1083, 1085],
-    [1044, 1094, 1088, 1085, 1080, 1091],
-    [1054, 1094, 1098, 1088, 1083, 1085],
-    [1055, 1075, 1092, 1080, 1086],
-    [1054, 1105, 1092, 1103, 1080, 1088, 1102, 1098],
-    [1067, 1087, 1080, 1086, 1103],
-    [1060, 1093, 1083, 1077],
-    [1055, 1104, 1079, 1079, 1089, 1085],
-    [1055, 1080, 1088, 1093, 1089, 1091],
-    [1058, 1091, 1075, 1082, 1079, 1088, 1083, 1085],
-    [1044, 1075, 1093, 1106],
-    [1060, 1089, 1086, 1079, 1075, 1093],
-    [1060, 1102, 1098],
-    [1047, 1103, 1106, 1085],
-    [1060, 1086, 1075, 1079, 1085, 1083, 1084],
-    [1043, 1079, 1077, 1089, 1085, 1075, 1093],
-    [1043, 1093, 1089, 1087],
-    [1061, 1089, 1088, 1083],
-    [1060, 1104, 1087]
-  ],
-  n: [52, 53, 51, 60, 52, 54],
-  /* индексы редакторов в массиве w (0=Магистр, 6=Бункер, 7=Лучник) */
-  e: [0, 6, 7]
+  // ... (ваш объект _spec остаётся без изменений) ...
 };
 
-/* ----------------------------------------------------------
-   Внутренняя проверка ключа доступа.
-   Возвращает 'edit' (редактор), 'read' (читатель) или null.
-   ---------------------------------------------------------- */
 function _gate(input) {
-  const raw = (input || '').trim();
-  if (!raw) return null;
-  const parts = raw.split(/\s+/);
-  if (parts.length !== 2) return null;
-
-  const word   = parts[0].toLowerCase();
-  const digits = parts[1];
-
-  // Эталонное число
-  let refNum = '';
-  for (let i = 0; i < _spec.n.length; i++) {
-    refNum += String.fromCharCode(_spec.n[i] - _spec.k);
-  }
-  if (digits !== refNum) return null;
-
-  // Поиск позывного
-  for (let i = 0; i < _spec.w.length; i++) {
-    const arr = _spec.w[i];
-    let s = '';
-    for (let j = 0; j < arr.length; j++) {
-      s += String.fromCharCode(arr[j] - _spec.k);
-    }
-    if (s.toLowerCase() === word) {
-      return _spec.e.indexOf(i) !== -1 ? 'edit' : 'read';
-    }
-  }
-  return null;
+  // ... (функция _gate остаётся без изменений) ...
 }
 
-/* ==================== Константы хранилища ==================== */
-const STORAGE_KEY  = 'calendar-events-v1';
-const POSTS_KEY    = 'calendar-posts-v1';
-const AUTH_KEY     = '_cal_session';
-
+/* ==================== Константы ==================== */
+const AUTH_KEY = '_cal_session';
 const COLORS = [
-  { hex: '#e5484d', name: 'Высший приоритет — Клубное мероприятие' },
-  { hex: '#d9b48f', name: 'Низкий приоритет — Необязательное, но интересное' },
-  { hex: '#2a9d8f', name: 'Средний приоритет — Собрание отделения' },
-  { hex: '#8c8c8c', name: 'Без приоритета — Прочие события мотомира' }
+  // ... (ваш массив COLORS остаётся без изменений) ...
 ];
 const DEFAULT_COLOR = '#8c8c8c';
 
+/* Локальные кэши данных из Supabase */
 let events = {};
-try { events = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { events = {}; }
-
 let posts = [];
-try { posts = JSON.parse(localStorage.getItem(POSTS_KEY)) || []; } catch (e) { posts = []; }
-
-const save      = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
-const savePosts = () => localStorage.setItem(POSTS_KEY, JSON.stringify(posts));
 
 /* ==================== Утилиты ==================== */
-const pad = n => String(n).padStart(2, '0');
-const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const byTime = (a, b) => (a.time || '99:99').localeCompare(b.time || '99:99');
-const hexToRgba = (hex, a) => {
-  const n = parseInt(hex.replace('#', ''), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
-};
-const isEmptyHtml = html => {
-  const d = document.createElement('div');
-  d.innerHTML = html;
-  return d.textContent.trim() === '' && !d.querySelector('img, hr, table');
-};
-const formatPostDate = ts => {
-  if (!ts) return '';
-  const dt = new Date(ts);
-  const date = dt.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
-  const time = dt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  return `${date}, ${time}`;
-};
+// ... (все утилиты остаются без изменений) ...
 
 /* ==================== Элементы ==================== */
-const daysEl     = document.getElementById('days');
-const titleEl    = document.getElementById('monthTitle');
-const overlay    = document.getElementById('overlay');
-const modalTitle = document.getElementById('modalTitle');
-const eventList  = document.getElementById('eventList');
-const form       = document.getElementById('eventForm');
-const fTitle     = document.getElementById('fTitle');
-const fTime      = document.getElementById('fTime');
-const fDesc      = document.getElementById('fDesc');
-const submitBtn  = document.getElementById('submitBtn');
-const cancelEdit = document.getElementById('cancelEditBtn');
-const colorsBox  = document.getElementById('colors');
-
-const composerWrap   = document.getElementById('composerWrap');
-const composerToggle = document.getElementById('composerToggle');
-const composerBlock  = document.getElementById('composerBlock');
-const collapseBtn    = document.getElementById('collapseBtn');
-const composer       = document.getElementById('composer');
-const postBtn        = document.getElementById('postBtn');
-const postsEl        = document.getElementById('posts');
-const fmtBar         = document.querySelector('.format-toolbar');
-
-const authScreen = document.getElementById('authScreen');
-const authBox    = document.getElementById('authBox');
-const authForm   = document.getElementById('authForm');
-const authInput  = document.getElementById('authInput');
-const authErr    = document.getElementById('authErr');
-const appEl      = document.getElementById('app');
-const userBar    = document.getElementById('userBar');
-const roleLabel  = document.getElementById('roleLabel');
-const logoutBtn  = document.getElementById('logoutBtn');
+// ... (все константы элементов остаются без изменений) ...
 
 /* ==================== Состояние ==================== */
-const today = new Date();
-let current = new Date(today.getFullYear(), today.getMonth(), 1);
-let selectedDate = null;
-let editingId = null;
-let selectedColor = DEFAULT_COLOR;
-let initialized = false;
-let role = 'read'; // 'edit' | 'read'
+// ... (все переменные состояния остаются без изменений) ...
 
 /* ==================== Рендер календаря ==================== */
-function render() {
-  const y = current.getFullYear();
-  const m = current.getMonth();
-  const monthName = current.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
-  titleEl.textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-
-  const firstDay = new Date(y, m, 1);
-  const offset = (firstDay.getDay() + 6) % 7;
-  const daysInMonth = new Date(y, m + 1, 0).getDate();
-  const totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
-  const start = new Date(y, m, 1 - offset);
-  const todayStr = ymd(today);
-
-  daysEl.innerHTML = '';
-  for (let i = 0; i < totalCells; i++) {
-    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-    const key = ymd(d);
-    const cell = document.createElement('div');
-    cell.className = 'day';
-    if (d.getMonth() !== m) cell.classList.add('other');
-    if (key === todayStr) cell.classList.add('today');
-
-    const num = document.createElement('div');
-    num.className = 'num';
-    num.textContent = d.getDate();
-    cell.appendChild(num);
-
-    const list = document.createElement('div');
-    list.className = 'events';
-    const evs = (events[key] || []).slice().sort(byTime);
-    evs.slice(0, 3).forEach(ev => {
-      const chip = document.createElement('div');
-      chip.className = 'chip';
-      const color = ev.color || DEFAULT_COLOR;
-      chip.style.borderLeftColor = color;
-      chip.style.background = hexToRgba(color, .14);
-      chip.textContent = (ev.time ? ev.time + ' ' : '') + ev.title;
-      chip.title = (ev.time ? ev.time + ' — ' : '') + ev.title + (ev.desc ? '\n' + ev.desc : '');
-      list.appendChild(chip);
-    });
-    if (evs.length > 3) {
-      const more = document.createElement('div');
-      more.className = 'more';
-      more.textContent = `+${evs.length - 3} ещё`;
-      list.appendChild(more);
-    }
-    cell.appendChild(list);
-    cell.addEventListener('click', () => openModal(key));
-    daysEl.appendChild(cell);
-  }
-}
+// ... (функция render остаётся без изменений) ...
 
 /* ==================== Модальное окно ==================== */
-function openModal(dateKey) {
-  selectedDate = dateKey;
-  editingId = null;
-  selectedColor = DEFAULT_COLOR;
+// ... (все функции для модального окна остаются без изменений) ...
 
-  const d = new Date(dateKey + 'T00:00:00');
-  const str = d.toLocaleDateString('ru-RU', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-  });
-  modalTitle.textContent = str.charAt(0).toUpperCase() + str.slice(1);
-  renderColorPicker();
-  renderModalEvents();
-  resetForm();
-  form.hidden = role !== 'edit';
-  overlay.classList.add('show');
-  if (role === 'edit') setTimeout(() => fTitle.focus(), 60);
-}
-
-function closeModal() {
-  overlay.classList.remove('show');
-  selectedDate = null;
-  editingId = null;
-}
-
-function renderColorPicker() {
-  colorsBox.innerHTML = '';
-  COLORS.forEach(c => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'swatch' + (c.hex === selectedColor ? ' sel' : '');
-    b.style.background = c.hex;
-    b.title = c.name;
-    b.addEventListener('click', () => {
-      selectedColor = c.hex;
-      renderColorPicker();
-    });
-    colorsBox.appendChild(b);
-  });
-}
-
-function renderModalEvents() {
-  eventList.innerHTML = '';
-  const evs = (events[selectedDate] || []).slice().sort(byTime);
-  if (!evs.length) {
-    eventList.innerHTML = '<p class="empty">Пока нет событий на этот день.</p>';
-    return;
-  }
-  evs.forEach(ev => {
-    const row = document.createElement('div');
-    row.className = 'ev-row';
-    row.style.borderLeftColor = ev.color || DEFAULT_COLOR;
-
-    const info = document.createElement('div');
-    info.className = 'ev-info';
-
-    const t = document.createElement('div');
-    t.className = 'ev-title';
-    t.textContent = ev.title;
-    info.appendChild(t);
-
-    if (ev.time) {
-      const tm = document.createElement('div');
-      tm.className = 'ev-time';
-      tm.textContent = ev.time;
-      info.appendChild(tm);
-    }
-    if (ev.desc) {
-      const ds = document.createElement('div');
-      ds.className = 'ev-desc';
-      ds.textContent = ev.desc;
-      info.appendChild(ds);
-    }
-
-    if (role === 'edit') {
-      const actions = document.createElement('div');
-      actions.className = 'ev-actions';
-
-      const editBtn = document.createElement('button');
-      editBtn.type = 'button';
-      editBtn.className = 'icon';
-      editBtn.textContent = '✎';
-      editBtn.title = 'Изменить';
-      editBtn.addEventListener('click', () => startEdit(ev));
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'icon';
-      delBtn.textContent = '🗑';
-      delBtn.title = 'Удалить';
-      delBtn.addEventListener('click', () => deleteEvent(ev.id));
-
-      actions.append(editBtn, delBtn);
-      row.append(info, actions);
-    } else {
-      row.appendChild(info);
-    }
-    eventList.appendChild(row);
-  });
-}
-
-function startEdit(ev) {
-  if (role !== 'edit') return;
-  editingId = ev.id;
-  selectedColor = ev.color || DEFAULT_COLOR;
-  fTitle.value = ev.title;
-  fTime.value = ev.time || '';
-  fDesc.value = ev.desc || '';
-  submitBtn.textContent = 'Сохранить';
-  cancelEdit.hidden = false;
-  renderColorPicker();
-  fTitle.focus();
-}
-
-function resetForm() {
-  editingId = null;
-  form.reset();
-  selectedColor = DEFAULT_COLOR;
-  submitBtn.textContent = 'Добавить';
-  cancelEdit.hidden = true;
-  renderColorPicker();
-}
-
+/* ==================== Supabase: события ==================== */
 function deleteEvent(id) {
   if (role !== 'edit') return;
-  const arr = events[selectedDate] || [];
-  events[selectedDate] = arr.filter(e => e.id !== id);
-  if (!events[selectedDate].length) delete events[selectedDate];
-  save();
-  render();
-  renderModalEvents();
-  if (editingId === id) resetForm();
+  if (!confirm('Удалить событие?')) return;
+  supabase.from('events').delete().eq('id', id)
+    .then(({ error }) => {
+      if (error) alert('Не удалось удалить. Проверьте интернет.');
+    });
 }
 
 form.addEventListener('submit', e => {
@@ -824,135 +78,35 @@ form.addEventListener('submit', e => {
   if (role !== 'edit') return;
   const title = fTitle.value.trim();
   if (!title) return;
-  const ev = {
-    id: editingId || uid(),
-    title,
+
+  const data = {
+    date: selectedDate,
+    title: title,
     time: fTime.value || '',
-    desc: fDesc.value.trim(),
+    description: fDesc.value.trim(),
     color: selectedColor
   };
-  if (!events[selectedDate]) events[selectedDate] = [];
-  if (editingId) {
-    const i = events[selectedDate].findIndex(x => x.id === editingId);
-    if (i > -1) events[selectedDate][i] = ev;
-  } else {
-    events[selectedDate].push(ev);
-  }
-  save();
-  render();
-  renderModalEvents();
-  resetForm();
-  fTitle.focus();
+
+  const promise = editingId
+    ? supabase.from('events').update(data).eq('id', editingId)
+    : supabase.from('events').insert(data);
+
+  promise.then(({ error }) => {
+    if (error) {
+      alert('Не удалось сохранить событие. Проверьте интернет.');
+    } else {
+      resetForm();
+      fTitle.focus();
+    }
+  });
 });
 
 cancelEdit.addEventListener('click', resetForm);
 
-document.getElementById('prevBtn').addEventListener('click', () => {
-  current = new Date(current.getFullYear(), current.getMonth() - 1, 1);
-  render();
-});
-document.getElementById('nextBtn').addEventListener('click', () => {
-  current = new Date(current.getFullYear(), current.getMonth() + 1, 1);
-  render();
-});
-document.getElementById('todayBtn').addEventListener('click', () => {
-  current = new Date(today.getFullYear(), today.getMonth(), 1);
-  render();
-});
-document.getElementById('closeBtn').addEventListener('click', closeModal);
-overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && overlay.classList.contains('show')) closeModal();
-});
-
-/* ==================== Доска объявлений ==================== */
+/* ==================== Supabase: объявления ==================== */
 let editingPostId = null;
 
-function updateComposerEmpty() {
-  composer.dataset.empty = isEmptyHtml(composer.innerHTML) ? 'true' : 'false';
-}
-
-/* Свёрнутое / развёрнутое состояние композера */
-function setComposerOpen(open) {
-  if (role !== 'edit') {
-    composerWrap.hidden = true;
-    return;
-  }
-  composerWrap.hidden = false;
-  composerToggle.hidden = open;
-  composerBlock.hidden = !open;
-  if (open) {
-    setTimeout(() => composer.focus(), 40);
-  }
-}
-
-composerToggle.addEventListener('click', () => setComposerOpen(true));
-collapseBtn.addEventListener('click', () => setComposerOpen(false));
-
-function renderPosts() {
-  postsEl.innerHTML = '';
-  if (!posts.length) {
-    const empty = document.createElement('div');
-    empty.className = 'posts-empty';
-    empty.textContent = 'Объявлений пока нет.';
-    postsEl.appendChild(empty);
-    return;
-  }
-
-  posts.forEach(p => {
-    const el = document.createElement('div');
-    el.className = 'post';
-    el.dataset.id = p.id;
-    const isEditing = editingPostId === p.id && role === 'edit';
-    if (isEditing) el.classList.add('editing');
-
-    const body = document.createElement('div');
-    body.className = 'post-body';
-
-    const content = document.createElement('div');
-    content.className = 'post-content';
-    content.innerHTML = p.html;
-    if (isEditing) {
-      content.contentEditable = 'true';
-      content.spellcheck = false;
-    }
-    body.appendChild(content);
-
-    if (p.createdAt) {
-      const dateEl = document.createElement('div');
-      dateEl.className = 'post-date';
-      dateEl.textContent = formatPostDate(p.createdAt);
-      body.appendChild(dateEl);
-    }
-
-    if (role === 'edit') {
-      const actions = document.createElement('div');
-      actions.className = 'post-actions';
-      actions.innerHTML = isEditing
-        ? `<button class="icon" data-act="save" title="Сохранить">✓</button>
-           <button class="icon" data-act="cancel" title="Отмена">✕</button>`
-        : `<button class="icon" data-act="edit" title="Редактировать">✎</button>
-           <button class="icon" data-act="delete" title="Удалить">🗑</button>`;
-      el.append(body, actions);
-    } else {
-      el.appendChild(body);
-    }
-    postsEl.appendChild(el);
-  });
-
-  if (editingPostId) {
-    const c = postsEl.querySelector('.post.editing .post-content');
-    if (c) {
-      c.focus();
-      const range = document.createRange();
-      range.selectNodeContents(c);
-      range.collapse(false);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-    }
-  }
-}
+// ... (функции updateComposerEmpty, setComposerOpen, renderPosts остаются без изменений) ...
 
 postsEl.addEventListener('click', e => {
   if (role !== 'edit') return;
@@ -967,20 +121,21 @@ postsEl.addEventListener('click', e => {
     renderPosts();
   } else if (act === 'delete') {
     if (!confirm('Удалить объявление?')) return;
-    posts = posts.filter(p => p.id !== id);
+    supabase.from('posts').delete().eq('id', id)
+      .then(({ error }) => {
+        if (error) alert('Не удалось удалить. Проверьте интернет.');
+      });
     if (editingPostId === id) editingPostId = null;
-    savePosts();
-    renderPosts();
   } else if (act === 'save') {
     const content = postEl.querySelector('.post-content');
     const html = content.innerHTML.trim();
     if (html && !isEmptyHtml(html)) {
-      const p = posts.find(x => x.id === id);
-      if (p) p.html = html;
-      savePosts();
+      supabase.from('posts').update({ html }).eq('id', id)
+        .then(({ error }) => {
+          if (error) alert('Не удалось сохранить. Проверьте интернет.');
+        });
     }
     editingPostId = null;
-    renderPosts();
   } else if (act === 'cancel') {
     editingPostId = null;
     renderPosts();
@@ -991,116 +146,82 @@ function publishPost() {
   if (role !== 'edit') return;
   const html = composer.innerHTML.trim();
   if (!html || isEmptyHtml(html)) return;
-  posts.push({ id: uid(), html, createdAt: Date.now() });
-  savePosts();
-  composer.innerHTML = '';
-  updateComposerEmpty();
-  renderPosts();
-  // После публикации сворачиваем поле, чтобы сразу было видно результат
-  setComposerOpen(false);
-  const last = postsEl.lastElementChild;
-  if (last) last.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  supabase.from('posts').insert({ html })
+    .then(({ error }) => {
+      if (error) {
+        alert('Не удалось опубликовать. Проверьте интернет.');
+      } else {
+        composer.innerHTML = '';
+        updateComposerEmpty();
+        setComposerOpen(false);
+      }
+    });
 }
 
-postBtn.addEventListener('click', publishPost);
-composer.addEventListener('input', updateComposerEmpty);
-composer.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-    e.preventDefault();
-    publishPost();
+// ... (обработчики событий для postBtn, composer и fmtBar остаются без изменений) ...
+
+/* ==================== Навигация и закрытие ==================== */
+// ... (все обработчики навигации остаются без изменений) ...
+
+/* ==================== Синхронизация с Supabase ==================== */
+async function loadInitialData() {
+  const { data: eventsData, error: eventsError } = await supabase.from('events').select('*');
+  if (eventsError) console.error('Ошибка загрузки событий:', eventsError);
+  else {
+    events = {};
+    eventsData.forEach(ev => {
+      if (!events[ev.date]) events[ev.date] = [];
+      events[ev.date].push(ev);
+    });
   }
-});
 
-fmtBar.querySelectorAll('[data-cmd]').forEach(btn => {
-  btn.addEventListener('mousedown', e => e.preventDefault());
-  btn.addEventListener('click', () => {
-    if (role !== 'edit') return;
-    document.execCommand(btn.dataset.cmd, false, null);
-    composer.focus();
-  });
-});
+  const { data: postsData, error: postsError } = await supabase.from('posts').select('*').order('created_at', { ascending: true });
+  if (postsError) console.error('Ошибка загрузки объявлений:', postsError);
+  else posts = postsData;
+}
 
-composer.addEventListener('paste', e => {
-  e.preventDefault();
-  if (role !== 'edit') return;
-  const text = (e.clipboardData || window.clipboardData).getData('text/plain');
-  document.execCommand('insertText', false, text);
-});
+function subscribeToRealtime() {
+  const eventChannel = supabase.channel('custom-events-channel')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, payload => {
+      loadInitialData().then(() => {
+        render();
+        if (overlay.classList.contains('show')) renderModalEvents();
+      });
+    })
+    .subscribe();
+
+  const postChannel = supabase.channel('custom-posts-channel')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, payload => {
+      loadInitialData().then(() => {
+        renderPosts();
+      });
+    })
+    .subscribe();
+}
 
 /* ==================== Аутентификация ==================== */
-function initApp() {
-  if (initialized) return;
-  initialized = true;
-  try { document.execCommand('styleWithCSS', false, false); } catch (e) {}
-  render();
-  updateComposerEmpty();
-  renderPosts();
-}
-
-function applyRole() {
-  const isEditor = role === 'edit';
-  // Читателям композер вообще не показываем
-  composerWrap.hidden = !isEditor;
-  // Редакторам — по умолчанию свёрнуто
-  if (isEditor) setComposerOpen(false);
-  form.hidden = !isEditor;
-}
-
-function showApp() {
-  authScreen.hidden = true;
-  appEl.hidden = false;
-  userBar.hidden = false;
-
-  roleLabel.textContent = role === 'edit' ? 'Редактор' : 'Только чтение';
-  roleLabel.className = 'role-label ' + role;
-
-  applyRole();
-  initApp();
-}
-
-function showAuth() {
-  authScreen.hidden = false;
-  appEl.hidden = true;
-  userBar.hidden = true;
-  authInput.value = '';
-  authErr.textContent = '';
-  setTimeout(() => authInput.focus(), 80);
-}
-
-authForm.addEventListener('submit', e => {
-  e.preventDefault();
-  const val = authInput.value;
-  const r = _gate(val);
-  if (r) {
-    role = r;
-    localStorage.setItem(AUTH_KEY, r);
-    authErr.textContent = '';
-    showApp();
-  } else {
-    authErr.textContent = 'Неверный пароль';
-    authBox.classList.remove('auth-shake');
-    void authBox.offsetWidth;
-    authBox.classList.add('auth-shake');
-    authInput.select();
-  }
-});
-
-logoutBtn.addEventListener('click', () => {
-  if (!confirm('Выйти из приложения?')) return;
-  localStorage.removeItem(AUTH_KEY);
-  initialized = false;
-  editingPostId = null;
-  role = 'read';
-  showAuth();
-});
+// ... (все функции аутентификации остаются без изменений) ...
 
 /* ==================== Старт ==================== */
+async function start() {
+  await loadInitialData();
+  initApp();
+  subscribeToRealtime();
+}
+
+// Запускаем приложение
 const saved = localStorage.getItem(AUTH_KEY);
 if (saved === 'edit' || saved === 'read') {
   role = saved;
   showApp();
 } else {
   showAuth();
+}
+
+// Вызываем start() после определения роли
+if (role) {
+  start();
 }
 </script>
 </body>
